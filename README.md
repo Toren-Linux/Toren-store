@@ -9,20 +9,21 @@
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4ba3ce.svg)](CODE_OF_CONDUCT.md)
 
 The software store of the **[Toren Linux](https://github.com/mohitjoer/TOREN-OS)** desktop:
-a Quickshell showroom window and a small Go data plane that browse, search, install and
+a Quickshell showroom window and a small Rust data plane that browse, search, install and
 remove software. [NOTICE.md](NOTICE.md) contains licensing and third-party notices.
 
 | Shelf              | What it offers                                                          | Where it comes from                                                                                     |
 | ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Apps**           | vlc, gimp, blender, keepassxc, steam and the rest of the Discover seeds | Void Linux's repositories via XBPS (`xbps-query`, `xbps-install`, `xbps-remove`)                        |
+| **Apps**           | vlc, gimp, blender, keepassxc, steam and the rest of the Discover seeds | Void Linux's repositories via XBPS (`xbps-query`, `xbps-install`, `xbps-remove`), plus Flatpak seed apps when `flatpak` is installed |
 | **Bar styles**     | the shell's built-in bar compositions                                   | built into the shell — list only, install and remove refuse                                             |
 | **Plugins**        | widgets, overlays, integrations                                         | `catalog/plugins/*.json`; install runs `toren plugin install <upstream>` from the entry's upstream repo |
 | **Themes & rices** | palettes and appearance sets                                            | `catalog/themes/*.json`, the shipped themes, and theme directories on disk — activation, not download   |
 
-Deliberately: **no remote registry, no Flatpak, no snapshot cache**. The catalogue is
-the checked-in JSON under `catalog/`, the package manager and the plugin folder. There
-is no meta-store to reconcile against, so a machine with no network still renders its
-whole shelf.
+Deliberately: **no remote registry, no snapshot cache**. The catalogue is the
+checked-in JSON under `catalog/`, the package manager and the plugin folder. Flatpak is
+only used when the local `flatpak` CLI is present (for its seed apps, search, install and
+remove). There is no meta-store to reconcile against, so a machine with no network still
+renders its whole shelf.
 
 ## Architecture
 
@@ -35,9 +36,10 @@ flowchart TD
     C -->|toren plugin install| PLG[plugin kit]
 ```
 
-- `cmd/toren-store/` — the Go data plane: one JSON contract for every source,
-  concurrent provider probing, the polkit privilege path (this process never holds a
-  privilege and never runs sudo), and the compilation-revision the refresh dot reads.
+- `cmd/toren-store/` — the Rust data plane (`src/`): one JSON contract for every
+  source (`src/model.rs`), concurrent provider probing, the polkit privilege path (this
+  process never holds a privilege and never runs sudo), and the compilation-revision
+  the refresh dot reads.
 - `ui/` — the Quickshell window: the showroom stage, product covers and detail
   overlays, search shelf and status readout. Its logic lives in `ui/lib/store.js`
   beside its tests.
@@ -77,23 +79,24 @@ window-manager gate, and how to author catalogue entries — is
 
 ## Development
 
-Prerequisites: Go (at least the version `go.mod` names), Node.js 22+ for the window's
-JavaScript tests, `jq`, and a Toren Linux session to run the window in (note below).
-`qmllint` comes with Qt's declarative tools. On Toren Linux (or any Void Linux system),
-all of it is one command:
+Prerequisites: a Rust toolchain (stable, edition 2021, with `cargo fmt`), Node.js 22+
+for the window's JavaScript tests, `jq`, and a Toren Linux session to run the window in
+(note below). The crate's dependencies are pinned in `cmd/toren-store/Cargo.toml` and
+`cmd/toren-store/Cargo.lock`. `qmllint` comes with Qt's declarative tools. On Toren Linux
+(or any Void Linux system), all of it is one command:
 
 ```bash
-sudo xbps-install -S go gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
+sudo xbps-install -S rust cargo gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
 ```
 
 Every day:
 
 ```bash
-make build                        # builds bin/toren-store (and toren-store alias)
-make test                         # go tests + the window's node --test suite
-cd cmd/toren-store && go vet ./... && go test -count=1 -race ./...
-/usr/lib/qt6/bin/qmllint ../../ui/*.qml    # errors fail; the Quickshell/qs.Ui warnings are expected
-gofmt -l cmd                      # must print nothing
+make build                        # builds bin/toren-store
+make test                         # cargo tests + the window's node --test suite
+cd cmd/toren-store && cargo fmt --check && cargo test --locked
+cargo build --release --locked
+/usr/lib/qt6/bin/qmllint ui/*.qml  # errors fail; the Quickshell/qs.Ui warnings are expected
 ```
 
 The window is not a runnable quickshell config in this tree: the entry file

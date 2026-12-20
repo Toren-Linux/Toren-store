@@ -1,5 +1,9 @@
+# Build output
+/bin/
+/target/
+target/
+
 # Binaries
-bin/
 *.exe
 *.dll
 *.so

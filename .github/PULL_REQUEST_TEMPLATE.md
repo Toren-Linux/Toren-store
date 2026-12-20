@@ -5,7 +5,7 @@ opening five other files.
 
 ## Type of change
 
-- [ ] Backend data plane (`cmd/toren-store/`)
+- [ ] Backend data plane (`cmd/toren-store/src/`)
 - [ ] Window (`ui/`)
 - [ ] Catalogue (`catalog/`)
 - [ ] Build, CI or tests
@@ -28,8 +28,8 @@ Fixes #
 
 For anything that is not documentation:
 
-- [ ] `gofmt -l cmd/` is clean
-- [ ] `go vet ./...` and `go test -count=1 -race ./...` (in `cmd/toren-store/`) pass
+- [ ] `cargo fmt --check` is clean (in `cmd/toren-store/`)
+- [ ] `cargo test --locked` and `cargo build --release --locked` (in `cmd/toren-store/`) pass
 - [ ] `node --test ui/lib/store.test.mjs` passes
 - [ ] `qmllint` is clean — errors fail; the Quickshell/qs.Ui warnings are expected
 - [ ] stdout still belongs to the JSON contract; errors are one sentence on stderr

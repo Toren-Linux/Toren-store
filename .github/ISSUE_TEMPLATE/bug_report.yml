@@ -63,4 +63,4 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: Distro and version, window manager, quickshell version, go version if you built the binary.
+      placeholder: Distro and version, window manager, quickshell version, Rust version if you built the binary.

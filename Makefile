@@ -3,14 +3,18 @@
 PREFIX ?= /usr
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/toren/store
+CARGO ?= cargo
+CARGO_TARGET_DIR ?= $(CURDIR)/target
 
 all: build
 
 build:
-	cd cmd/toren-store && go build -o ../../bin/toren-store .
+	cd cmd/toren-store && CARGO_TARGET_DIR=$(CARGO_TARGET_DIR) $(CARGO) build --release --locked
+	install -d bin
+	install -m 755 $(CARGO_TARGET_DIR)/release/toren-store bin/toren-store
 
 test:
-	cd cmd/toren-store && go test -v ./...
+	cd cmd/toren-store && CARGO_TARGET_DIR=$(CARGO_TARGET_DIR) $(CARGO) test --locked
 	cd ui/lib && node --test store.test.mjs
 
 run-ui:
@@ -24,4 +28,4 @@ install: build
 	cp -r catalog $(DESTDIR)$(DATADIR)/
 
 clean:
-	rm -rf bin/
+	rm -rf bin/ $(CARGO_TARGET_DIR)

@@ -15,7 +15,7 @@ byte-identical mirrors of this one (`desktop/cmd/toren-store/`,
 On disk the installed layout is `/usr/bin/toren-store` (aliased as `/usr/bin/toren-store`) plus
 `/usr/share/toren/store/{ui,catalog}` (aliased as `/usr/share/toren/store`). The catalogue loader also accepts a
 checkout (it walks up from the working directory and the executable looking for
-`catalog/<kind>`), which is what makes `go test` work without an install.
+`catalog/<kind>`), which is what makes `cargo test` work without an install.
 
 The window's entry file is byte-identical with the distribution's
 `shell/store.qml`: it is written to sit at a quickshell root, beside the
@@ -39,13 +39,14 @@ toren-store settings CATEGORY [ID]                opens Settings (toren-shell / 
 Every reading command answers JSON on stdout and nothing else. Every failing
 invocation answers one sentence on stderr and exits 1; `main` prefixes it with
 `toren-store: ` for a terminal, the window prints the sentence as it comes.
-The [JSON contract](../cmd/toren-store/model.go) is the source of truth for
+The [JSON contract](../cmd/toren-store/src/model.rs) is the source of truth for
 field names — `Catalog`, `Category`, `Item` — and the window reads them
 unchanged, every page in the same shape.
 
 `catalog` has four categories. `apps` is a shelf of about thirty seed packages
 with summary, description, version and home page read from `xbps-query -S`,
-and the installed read from `xbps-query -l`. `barstyles`
+and the installed read from `xbps-query -l`; when `flatpak` is available it also
+lists the six Flatpak seed apps. `barstyles`
 lists the shell's two built-in bar styles — `top` and `side` — and
 the one `shell.json` selects. `plugins`
 reads the local catalogue under `catalog/plugins/`: each entry carries an
@@ -206,15 +207,17 @@ them up on the next build.
   `catalog/`, the package manager and the plugin folder, and the local files
   are also the cached content — there is no snapshot of a registry to
   reconcile.
-- **No Flatpak.** A Flatpak provider is its own listing, search, remote setup
-  and progress parsing, and nothing calls for it on the hosts ASURA targets.
+- **No stored Flatpak mirror.** When `flatpak` is installed on the host, the Apps
+  provider merges its six Flatpak seed apps, folds `flatpak search` results into
+  `toren-store search`, and installs or removes Flatpak app ids through
+  `flatpak --user`; there is no separate Flatpak shelf or registry copy.
 - **No sudo.** The privilege path is polkit: the OS helpers through `pkexec`,
   or `pkexec xbps-*` directly. The store process never holds a privilege.
 
 ## Checks
 
 ```sh
-cd cmd/toren-store && gofmt -l . && go vet ./... && go test -count=1 -race ./...
+cd cmd/toren-store && cargo fmt --check && cargo test --locked && cargo build --release --locked
 node --test ui/lib/store.test.mjs
 /usr/lib/qt6/bin/qmllint ../../ui/*.qml     # errors fail; the Quickshell/qs.Ui warnings are expected
 ```

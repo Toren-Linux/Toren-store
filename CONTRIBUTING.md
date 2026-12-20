@@ -1,7 +1,7 @@
 # Contributing to Toren Store
 
 Thank you for pointing at the code. This repository is small on purpose — one
-Go data plane, one Quickshell window, a folder of catalogue JSON — so the
+Rust data plane, one Quickshell window, a folder of catalogue JSON — so the
 rules here are short, and most of them are what the CI gate
 (`.github/workflows/ci.yml`) already refuses to let through.
 
@@ -16,9 +16,10 @@ rules here are short, and most of them are what the CI gate
 
 ## Environment
 
-- **Go** — the toolchain `go.mod` pins. The module is standard library only:
-  there is no `go.sum` and the go module cache is off in CI. Do not add
-  dependencies without an argument for them.
+- **Rust** — a stable toolchain with `cargo fmt` (edition 2021). The crate's
+  dependencies are pinned to exact versions in `cmd/toren-store/Cargo.toml`
+  and locked in `cmd/toren-store/Cargo.lock`. Do not add dependencies without
+  an argument for them.
 - **Node.js 22+** — for the window's JavaScript tests (`node --test`, no
   npm tree).
 - **Quickshell** — the window runs under the OS session: the entry file is
@@ -31,7 +32,7 @@ rules here are short, and most of them are what the CI gate
   On Toren Linux (or any Void Linux system), everything above is one command:
 
   ```bash
-  sudo xbps-install -S go gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
+  sudo xbps-install -S rust cargo gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
   ```
 
 ## Everyday checks
@@ -40,12 +41,9 @@ The same set CI runs, in commands a human can type:
 
 ```bash
 make build                                        # bin/toren-store
-cd cmd/toren-store
-gofmt -l .                                        # must print nothing
-go vet ./...
-go test -count=1 -race ./...
+(cd cmd/toren-store && cargo fmt --check && cargo test --locked && cargo build --release --locked)
 node --test ui/lib/store.test.mjs                 # from the repo root
-/usr/lib/qt6/bin/qmllint ../../ui/*.qml           # errors fail; Quickshell/qs.Ui warnings are expected
+/usr/lib/qt6/bin/qmllint ui/*.qml                 # errors fail; Quickshell/qs.Ui warnings are expected
 ```
 
 A change the CLI smoke would exercise (the refresh-dot contract, the catalogue
@@ -61,7 +59,7 @@ refusals, which must each be one sentence on stderr and exit 1.
   window could show a person.
 - **The `Item` contract is shared with the window pages.** Field names and
   JSON tags are the compatibility surface — add fields if you must, never
-  rename or repurpose one. `cmd/toren-store/model.go` is the source of truth;
+  rename or repurpose one. `cmd/toren-store/src/model.rs` is the source of truth;
   keep its comments honest.
 - **Paths honour the environment** — `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
   `XDG_CACHE_HOME` — and nothing user-facing lives outside them.
@@ -84,8 +82,8 @@ ci(store): give qmllint its type data
 docs(store): document the categories and the revision probe
 ```
 
-A commit that only reflows formatting gets none of the gate's time — gofmt
-drift is caught before vet, so keep the tree formatted and the diffs honest.
+A commit that only reflows formatting gets none of the gate's time — rustfmt
+drift is caught before the tests, so keep the tree formatted and the diffs honest.
 
 ## The mirrors
 

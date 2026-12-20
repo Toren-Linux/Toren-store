@@ -1,13 +1,13 @@
 # Store CI.
 #
 # The store has three kinds of failure, so the gate splits along the same
-# lines as the tree: the Go backend (format, vet, race tests, a real build
+# lines as the tree: the Rust backend (format, tests, a real release build
 # and a CLI smoke against the built binary), the window's JavaScript
 # helpers, the QML the window is written in, and the catalogue JSON itself.
 # Everything is self-contained: the only checkout is this repository.
 #
 # Every job runs inside Void Linux (glibc), Toren Linux's base layer, with its
-# tools from Void's repositories, so the checks run against the same Go,
+# tools from Void's repositories, so the checks run against the same Rust,
 # Qt and Node.js the OS ships rather than a generic Ubuntu runner's.
 
 name: ci
@@ -40,36 +40,36 @@ jobs:
         run: |
           xbps-install -Syu xbps
           xbps-install -Syu
-          xbps-install -y bash go gcc make jq git
+          xbps-install -y bash rust cargo gcc make jq git
 
       - name: Check out repository
         uses: actions/checkout@v5
 
       - name: Trust the checkout (the container runs as a different user)
-        # Without this git reports "dubious ownership" and go build fails to
-        # stamp version control information into the binary.
+        # Without this git reports "dubious ownership" and tools reading the
+        # checkout can fail.
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Object to the toolchain
-        run: go version
-
-      - name: gofmt leaves no drift
         run: |
-          drift="$(gofmt -l cmd)"
-          if [ -n "$drift" ]; then
-            echo "gofmt would change:"
-            echo "$drift"
-            exit 1
-          fi
+          rustc --version
+          cargo --version
 
-      - name: go vet is silent
-        run: go vet ./...
+      - name: cargo fmt leaves no drift
+        run: |
+          cd cmd/toren-store
+          cargo fmt --check
 
-      - name: go test under the race detector, no cache
-        run: CGO_ENABLED=1 go test -count=1 -race -v ./...
+      - name: cargo test, locked
+        run: |
+          cd cmd/toren-store
+          cargo test --locked
 
       - name: build the CLI the way the release does
-        run: go build -trimpath -o /tmp/toren-store ./cmd/toren-store
+        run: |
+          cd cmd/toren-store
+          cargo build --release --locked
+          install -m 755 target/release/toren-store /tmp/toren-store
 
       - name: make install lands the binary, the window and the catalogue
         run: |
@@ -154,8 +154,8 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Trust the checkout (the container runs as a different user)
-        # Without this git reports "dubious ownership" and go build fails to
-        # stamp version control information into the binary.
+        # Without this git reports "dubious ownership" and tools reading the
+        # checkout can fail.
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: The window's JavaScript helpers pass their tests
@@ -180,8 +180,8 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Trust the checkout (the container runs as a different user)
-        # Without this git reports "dubious ownership" and go build fails to
-        # stamp version control information into the binary.
+        # Without this git reports "dubious ownership" and tools reading the
+        # checkout can fail.
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: qmllint every window file (the Quickshell imports warn; errors fail)
@@ -204,8 +204,8 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Trust the checkout (the container runs as a different user)
-        # Without this git reports "dubious ownership" and go build fails to
-        # stamp version control information into the binary.
+        # Without this git reports "dubious ownership" and tools reading the
+        # checkout can fail.
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: The catalogue JSON is well-formed and matches the provider grammar
@@ -213,7 +213,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
 
-          # The Go loaders skip entries that fail to parse or to match, so a
+          # The Rust loaders skip entries that fail to parse or to match, so a
           # rotting manifest would just vanish from the shelf. The data itself
           # is checked here, where a bad entry is loud.
           for f in catalog/*/*.json; do
