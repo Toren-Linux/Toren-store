@@ -35,6 +35,7 @@ toren-store install CATEGORY ID                   progress lines on stdout, an e
 toren-store remove CATEGORY ID
 toren-store open SECTION                          discover | library | a window section
 toren-store settings CATEGORY [ID]                opens Settings (toren-shell / toren-shell hub open) on its page
+toren-store --version                             the version the About page shows ("i" in the header)
 ```
 
 Every reading command answers JSON on stdout and nothing else. Every failing
@@ -113,7 +114,7 @@ active theme, then deletes the theme's directories.
 `barstyles` is all shelf: the styles are built into the shell, so install and
 remove refuse.
 
-## The revision and the refresh dot
+## The revision
 
 Every freshly built catalogue gets a revision: a SHA-256 over the sorted
 identity of its items — category, id, version, manifest digest, the declared
@@ -127,8 +128,9 @@ view, which is an offline machine, never becomes the seen baseline.
 `check` builds the catalogue again and answers
 `{"revision","updateAvailable","offline"}`. It never writes the seen revision:
 `updateAvailable` is true only when a revision has been seen at all, the
-machine is not offline, and the revision differs — which is exactly when the
-refresh dot lights.
+machine is not offline, and the revision differs. The window does not ask: it builds the catalogue
+each time it opens and after every install or removal, and "Check for updates"
+on the Library page builds it again.
 
 `offline` is the catalogue's honesty flag: it is raised when a source failed to
 load (or serves only a cache) and nothing in the answer proves that an upstream

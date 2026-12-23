@@ -38,8 +38,8 @@ flowchart TD
 
 - `cmd/toren-store/` — the Rust data plane (`src/`): one JSON contract for every
   source (`src/model.rs`), concurrent provider probing, the polkit privilege path (this
-  process never holds a privilege and never runs sudo), and the compilation-revision
-  the refresh dot reads.
+  process never holds a privilege and never runs sudo), and the catalogue
+  revision `check` compares.
 - `ui/` — the Quickshell window: the showroom stage, product covers and detail
   overlays, search shelf and status readout. Its logic lives in `ui/lib/store.js`
   beside its tests.
@@ -59,6 +59,7 @@ toren-store install apps vlc                   # {"stage","percent"} progress li
 toren-store remove apps vlc
 toren-store open discover                      # the OS-session subcommands (or toren-store)
 toren-store settings themes                    # (need the Toren shell installed)
+toren-store --version                          # what the About page shows
 ```
 
 Every reading command answers JSON and writes nothing else to stdout. Every failing
@@ -68,12 +69,12 @@ then `INSTALLING` (or `REMOVING`) — and a failure is still a single sentence o
 which the window shows. Once xbps is running as root the store cannot stop it, so a
 transaction that has started runs to its end rather than leave a half-configured system.
 
-`check` answers the refresh-dot contract: a revision (a SHA-256 over what the catalogue
+`check` tells whether the catalogue moved: a revision (a SHA-256 over what the catalogue
 offers, ignoring volatile state), `updateAvailable` only when the revision has moved
 past the one the user last looked at, and an `offline` flag. Viewing the catalogue
 acknowledges its revision; `check` never does.
 
-The full manual — the JSON contract, how each install happens, the refresh dot, the
+The full manual — the JSON contract, how each install happens, the revision, the
 window-manager gate, and how to author catalogue entries — is
 [docs/store.md](docs/store.md).
 

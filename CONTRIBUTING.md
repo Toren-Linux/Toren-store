@@ -46,7 +46,7 @@ node --test ui/lib/store.test.mjs                 # from the repo root
 /usr/lib/qt6/bin/qmllint ui/*.qml                 # errors fail; Quickshell/qs.Ui warnings are expected
 ```
 
-A change the CLI smoke would exercise (the refresh-dot contract, the catalogue
+A change the CLI smoke would exercise (the `check` contract, the catalogue
 shape, an error path) is best proven with the smoke set in the workflow's
 `backend` job, or by hand: `toren-store check`, `catalog`, `search`, and the
 refusals, which must each be one sentence on stderr and exit 1.
