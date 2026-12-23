@@ -29,6 +29,7 @@ wrapper.
 ```text
 toren-store catalog [--refresh] [--category ID]   JSON: categories and items
 toren-store search QUERY                          JSON: {"items": [...]} from the archive
+toren-store details apps ID                       JSON: everything known about one app
 toren-store check                                 JSON: {"revision","updateAvailable","offline"}
 toren-store install CATEGORY ID                   progress lines on stdout, an error on stderr
 toren-store remove CATEGORY ID
@@ -43,10 +44,12 @@ The [JSON contract](../cmd/toren-store/src/model.rs) is the source of truth for
 field names — `Catalog`, `Category`, `Item` — and the window reads them
 unchanged, every page in the same shape.
 
-`catalog` has four categories. `apps` is a shelf of about thirty seed packages
-with summary, description, version and home page read from `xbps-query -S`,
-and the installed read from `xbps-query -l`; when `flatpak` is available it also
-lists the six Flatpak seed apps. `barstyles`
+`catalog` has four categories. `apps` is a shelf of thirty Void packages
+(`src/provider_xbps.rs`), with version and home page read from `xbps-query`, and,
+when `flatpak` is available, Flathub's most installed apps
+(`src/flathub_shelf.rs`). Each carries `metadata.topic`, the filter it is under
+on the Apps page, and `metadata.rank`, its place on Flathub's popularity list,
+which orders that page and the home rows. `barstyles`
 lists the shell's two built-in bar styles — `top` and `side` — and
 the one `shell.json` selects. `plugins`
 reads the local catalogue under `catalog/plugins/`: each entry carries an
@@ -55,6 +58,17 @@ reads the local catalogue under `catalog/plugins/`: each entry carries an
 directory on disk, and marks active the one the current-theme file names.
 Any other category is an error — `rices`, `lockscreens`, `bundles` and the rest
 exist only as window sections, with no catalogue behind them.
+
+`details apps ID` is what a product page shows beyond the catalogue row:
+description, developer, licence, newest version and its date, sizes, pictures
+and links. It prints one JSON object at once from what is on disk, and the same
+object again, fuller, when Flathub has answered (the sizes of a flatpak; on a
+computer without Flathub's app list, that list is downloaded first). Flathub apps
+are described by the AppStream file flatpak keeps beside its icons. A Void
+package takes version, licence and sizes from `xbps-query -R --show`, and text
+and pictures from the same app's Flathub entry; command-line tools without one
+are described in `src/app_notes.rs`. Pictures are named by address and loaded by
+the window, which needs Qt's TLS plugin (`qt6-plugin-tls-openssl`).
 
 Flags: `--refresh` bypasses any fresh in-process cache, `--category` builds one
 category alone. A full catalogue with items acknowledges its revision to disk; a
@@ -208,7 +222,7 @@ them up on the next build.
   are also the cached content — there is no snapshot of a registry to
   reconcile.
 - **No stored Flatpak mirror.** When `flatpak` is installed on the host, the Apps
-  provider merges its six Flatpak seed apps, folds `flatpak search` results into
+  provider merges its Flathub shelf, folds `flatpak search` results into
   `toren-store search`, and installs or removes Flatpak app ids through
   `flatpak --user`; there is no separate Flatpak shelf or registry copy.
 - **No sudo.** The privilege path is polkit: the OS helpers through `pkexec`,
