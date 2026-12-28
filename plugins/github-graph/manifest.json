@@ -1,0 +1,59 @@
+{
+  "id": "github-graph",
+  "name": "GitHub Graph",
+  "version": "1.0.0",
+  "author": "mohitjoer <mohitjoe.r@gmail.com>",
+  "description": "Your GitHub contributions of the last year on the desktop.",
+  "license": "GPL-3.0",
+  "official": false,
+  "hosts": [
+    "desktopWidget"
+  ],
+  "entryPoints": {
+    "main": "service/Main.qml",
+    "content": "content/Widget.qml"
+  },
+  "files": [
+    "assets/preview-widget.png"
+  ],
+  "capabilities": {
+    "densities": [
+      "full"
+    ],
+    "network": [
+      "api.github.com",
+      "github.com"
+    ]
+  },
+  "defaults": {
+    "host": "desktopWidget",
+    "icon": "grid_on",
+    "label": "GitHub Graph"
+  },
+  "dependencies": {
+    "commands": [
+      "gh"
+    ]
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "colours",
+        "type": "choice",
+        "label": "Colours",
+        "group": "Look",
+        "default": "github",
+        "options": [
+          {
+            "value": "github",
+            "label": "GitHub green"
+          },
+          {
+            "value": "wallpaper",
+            "label": "Wallpaper"
+          }
+        ]
+      }
+    ]
+  }
+}

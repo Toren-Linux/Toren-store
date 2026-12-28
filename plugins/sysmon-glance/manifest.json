@@ -1,0 +1,59 @@
+{
+  "id": "sysmon-glance",
+  "name": "Sysmon Glance",
+  "version": "1.1.0",
+  "author": "mohitjoer <mohitjoe.r@gmail.com>",
+  "description": "Processor, memory and temperature on the desktop.",
+  "license": "GPL-3.0",
+  "official": false,
+  "hosts": [
+    "desktopWidget"
+  ],
+  "entryPoints": {
+    "main": "service/Main.qml",
+    "content": "content/Widget.qml"
+  },
+  "files": [
+    "assets/preview-widget.png"
+  ],
+  "capabilities": {
+    "densities": [
+      "full"
+    ]
+  },
+  "defaults": {
+    "host": "desktopWidget",
+    "icon": "monitoring",
+    "label": "Sysmon Glance"
+  },
+  "dependencies": {
+    "commands": [
+      "sh",
+      "cat",
+      "toren-sysmon"
+    ]
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "showTemp",
+        "type": "toggle",
+        "label": "Show the temperature",
+        "group": "Metrics",
+        "default": true
+      },
+      {
+        "key": "pollIntervalSec",
+        "type": "int",
+        "label": "Seconds between readings",
+        "group": "Metrics",
+        "min": 1,
+        "max": 10,
+        "default": 2
+      }
+    ]
+  },
+  "commands": [
+    "bin/cpu-sensor"
+  ]
+}

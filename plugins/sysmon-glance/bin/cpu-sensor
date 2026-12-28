@@ -1,0 +1,13 @@
+#!/bin/sh
+# Prints the file that holds the processor's temperature. Which sensor that is
+# differs from one computer to the next.
+for zone in /sys/class/thermal/thermal_zone*; do
+	case $(cat "$zone/type" 2>/dev/null) in
+	x86_pkg_temp | cpu*) echo "$zone/temp" && exit ;;
+	esac
+done
+for chip in /sys/class/hwmon/hwmon*; do
+	case $(cat "$chip/name" 2>/dev/null) in
+	coretemp | k10temp | zenpower) echo "$chip/temp1_input" && exit ;;
+	esac
+done

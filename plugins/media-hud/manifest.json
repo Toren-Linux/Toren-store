@@ -1,0 +1,43 @@
+{
+  "id": "media-hud",
+  "name": "Media HUD",
+  "version": "1.1.0",
+  "author": "mohitjoer <mohitjoe.r@gmail.com>",
+  "description": "What is playing, with its cover, progress and controls, on the desktop.",
+  "license": "GPL-3.0",
+  "official": false,
+  "hosts": [
+    "desktopWidget"
+  ],
+  "entryPoints": {
+    "main": "service/Main.qml",
+    "content": "content/Widget.qml"
+  },
+  "files": [
+    "assets/preview-widget.png"
+  ],
+  "capabilities": {
+    "densities": [
+      "full"
+    ]
+  },
+  "defaults": {
+    "host": "desktopWidget",
+    "icon": "music_note",
+    "label": "Media HUD"
+  },
+  "dependencies": {
+    "commands": []
+  },
+  "metadata": {
+    "settings": [
+      {
+        "key": "showArtist",
+        "type": "toggle",
+        "label": "Show the artist",
+        "group": "Display",
+        "default": true
+      }
+    ]
+  }
+}
