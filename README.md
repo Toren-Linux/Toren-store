@@ -15,9 +15,8 @@ remove software. [NOTICE.md](NOTICE.md) contains licensing and third-party notic
 | Shelf              | What it offers                                                          | Where it comes from                                                                                     |
 | ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Apps**           | vlc, gimp, blender, keepassxc, steam and the rest of the Discover seeds | Void Linux's repositories via XBPS (`xbps-query`, `xbps-install`, `xbps-remove`), plus Flatpak seed apps when `flatpak` is installed |
-| **Bar styles**     | the shell's built-in bar compositions                                   | built into the shell — list only, install and remove refuse                                             |
 | **Plugins**        | widgets, overlays, integrations                                         | `catalog/plugins/*.json`; install runs `toren plugin install <upstream>` from the entry's upstream repo |
-| **Themes & rices** | palettes and appearance sets                                            | `catalog/themes/*.json`, the shipped themes, and theme directories on disk — activation, not download   |
+| **Bar and dock styles** | how the bar and the dock look                                      | `catalog/barstyles/*.json` and `catalog/dockstyles/*.json` name desktop settings; Apply writes them     |
 
 Deliberately: **no remote registry, no snapshot cache**. The catalogue is the
 checked-in JSON under `catalog/`, the package manager and the plugin folder. Flatpak is
@@ -31,7 +30,7 @@ renders its whole shelf.
 flowchart TD
     W[Quickshell window<br>ui/store.qml] -->|JSON lines| C[toren-store data plane<br>cmd/toren-store]
     C -->|xbps-query| XBPS[Apps — xbps]
-    C -->|catalog/*.json| PJ[Plugins, themes, bar styles]
+    C -->|catalog/*.json| PJ[Plugins, bar and dock styles]
     C -->|pkexec xbps-install / xbps-remove| PKG[polkit install path]
     C -->|toren plugin install| PLG[plugin kit]
 ```
@@ -43,7 +42,9 @@ flowchart TD
 - `ui/` — the Quickshell window: the showroom stage, product covers and detail
   overlays, search shelf and status readout. Its logic lives in `ui/lib/store.js`
   beside its tests.
-- `catalog/` — the local catalogue: `plugins/`, `themes/`, `barstyles/`, one JSON
+- `plugins/` — the plugins the store itself carries, one folder each; their
+  catalogue entries name this repository.
+- `catalog/` — the local catalogue: `plugins/`, `barstyles/`, `dockstyles/`, one JSON
   manifest per item. `make install` stages it to `/usr/share/toren/store/catalog/`,
   so a checkout update changes the shelf without a rebuild.
 
@@ -51,14 +52,14 @@ flowchart TD
 
 ```bash
 toren-store catalog                  # the whole shelf as JSON
-toren-store catalog --category themes          # one category, alone
+toren-store catalog --category barstyles       # one category, alone
 toren-store catalog --refresh                  # bypass any fresh in-process cache
 toren-store search "video editor"              # xbps hits, JSON
 toren-store check                              # {"revision","updateAvailable","offline"}
 toren-store install apps vlc                   # {"stage","percent"} progress lines
 toren-store remove apps vlc
 toren-store open discover                      # the OS-session subcommands (or toren-store)
-toren-store settings themes                    # (need the Toren shell installed)
+toren-store settings barstyles                 # (need the Toren shell installed)
 toren-store --version                          # what the About page shows
 ```
 
