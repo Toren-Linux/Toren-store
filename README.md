@@ -14,7 +14,7 @@ remove software. [NOTICE.md](NOTICE.md) contains licensing and third-party notic
 
 | Shelf              | What it offers                                                          | Where it comes from                                                                                     |
 | ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Apps**           | vlc, gimp, blender, keepassxc, steam and the rest of the Discover seeds | Void Linux's repositories via XBPS (`xbps-query`, `xbps-install`, `xbps-remove`), plus Flatpak seed apps when `flatpak` is installed |
+| **Apps**           | vlc, gimp, blender, keepassxc, steam and the rest of the Discover seeds | Void Linux's repositories via XBPS (`xbps-query`, and `tpm` or `xbps-install` / `xbps-remove`), plus Flatpak seed apps when `flatpak` is installed |
 | **Plugins**        | widgets, overlays, integrations                                         | `catalog/plugins/*.json`; install runs `toren plugin install <upstream>` from the entry's upstream repo |
 | **Bar and dock styles** | how the bar and the dock look                                      | `catalog/barstyles/*.json` and `catalog/dockstyles/*.json` name desktop settings; Apply writes them     |
 
@@ -31,7 +31,7 @@ flowchart TD
     W[Quickshell window<br>ui/store.qml] -->|JSON lines| C[toren-store data plane<br>cmd/toren-store]
     C -->|xbps-query| XBPS[Apps — xbps]
     C -->|catalog/*.json| PJ[Plugins, bar and dock styles]
-    C -->|pkexec xbps-install / xbps-remove| PKG[polkit install path]
+    C -->|pkexec tpm, or xbps-install / xbps-remove| PKG[polkit install path]
     C -->|toren plugin install| PLG[plugin kit]
 ```
 

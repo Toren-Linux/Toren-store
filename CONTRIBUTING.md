@@ -64,7 +64,8 @@ refusals, which must each be one sentence on stderr and exit 1.
 - **Paths honour the environment** — `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
   `XDG_CACHE_HOME` — and nothing user-facing lives outside them.
 - **The store never holds a privilege.** Escalation is polkit, through
-  `pkexec xbps-install` / `pkexec xbps-remove`. No `sudo` anywhere, ever.
+  `pkexec tpm`, or `pkexec xbps-install` / `xbps-remove` where tpm is not
+  installed. No `sudo` anywhere, ever.
 - **Catalogue entries** follow `docs/store.md` ("Authoring catalogue
   entries"): the loaders silently skip a file that does not parse or whose id
   misses the grammar, so the data must stay clean — CI validates it loudly so

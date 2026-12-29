@@ -83,7 +83,8 @@ the step has no number — and one sentence on stderr, which the window shows.
 
 `apps` is native packages from Void Linux's repositories:
 
-1. `toren-store` runs `pkexec xbps-install -y vlc` (or `pkexec xbps-remove -y vlc`)
+1. `toren-store` runs `pkexec tpm install -y --from void vlc` (or `remove`), and
+   where tpm is not installed `pkexec xbps-install -y vlc` (or `xbps-remove`),
    directly; there is no helper in between. polkit asks the session's
    authentication agent, which is `toren-shell` (or `toren-shell`), for the password. Nothing in
    the store runs `sudo`.
@@ -91,7 +92,7 @@ the step has no number — and one sentence on stderr, which the window shows.
    (or `REMOVING`) at 100, since xbps cannot number one transaction.
 3. A declined prompt, or no agent to ask, ends `pkexec` with 126 or 127, and the
    store reports that authorization was declined. Any other failure is reported
-   with xbps's own message.
+   with the package manager's own message.
 
 The window cancels with SIGTERM or SIGINT. Once `pkexec` has started xbps as
 root, the store cannot signal it, so a transaction that has started runs to its

@@ -17,7 +17,8 @@ What an attacker could do through or around this process:
 
 - **Privilege escalation is polkit's problem, not this code's.** The store
   never holds a privilege and never runs `sudo`; installs and removals go
-  through `pkexec xbps-install` / `pkexec xbps-remove`. Declined prompts
+  through `pkexec tpm`, or `pkexec xbps-install` / `xbps-remove` where tpm is
+  not installed. Declined prompts
   surface as sentences, never silent failures.
 - **A plugin install executes third-party upstream code.** `install plugins <id>`
   hands the entry's `upstream` repo to `toren plugin install`, which clones and

@@ -1990,3 +1990,40 @@ fn version_line_ends_with_the_version() {
     );
     assert!(dispatch(&["--version"]).is_ok());
 }
+
+#[test]
+fn apps_are_installed_and_removed_by_tpm() {
+    use crate::provider_xbps::{package_command, run_xbps_transaction};
+    assert_eq!(
+        package_command("install", "vlc", true).join(" "),
+        "/usr/bin/tpm install -y --from void vlc"
+    );
+    assert_eq!(
+        package_command("remove", "vlc", true).join(" "),
+        "/usr/bin/tpm remove -y --from void vlc"
+    );
+    assert_eq!(
+        package_command("install", "vlc", false).join(" "),
+        "xbps-install -y vlc"
+    );
+    assert_eq!(
+        package_command("remove", "vlc", false).join(" "),
+        "xbps-remove -y vlc"
+    );
+
+    let _lock = lock_env();
+    let mut env = EnvGuard::new();
+    let tmp = TempDir::new();
+    env.set("PATH", tmp.path());
+    let run = |body: &str| {
+        write_script(tmp.path(), "pkexec", &format!("#!/bin/sh\n{body}\n"));
+        run_xbps_transaction(&Context::new(), "REMOVING", "remove", "lib")
+    };
+    assert_eq!(run("exit 0"), Ok(()));
+    assert_eq!(
+        run("echo 'Remove'; echo '  lib'; echo 'lib is needed by editor.' >&2; exit 1"),
+        Err("remove failed: lib is needed by editor.".to_string()),
+        "the reason, without the plan"
+    );
+    assert!(run("exit 126").unwrap_err().contains("declined"));
+}
