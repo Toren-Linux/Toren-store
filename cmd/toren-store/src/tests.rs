@@ -1993,7 +1993,7 @@ fn version_line_ends_with_the_version() {
 
 #[test]
 fn apps_are_installed_and_removed_by_tpm() {
-    use crate::provider_xbps::{package_command, run_xbps_transaction};
+    use crate::provider_xbps::{is_tpm, package_command, run_xbps_transaction};
     assert_eq!(
         package_command("install", "vlc", true).join(" "),
         "/usr/bin/tpm install -y --from void vlc"
@@ -2026,4 +2026,12 @@ fn apps_are_installed_and_removed_by_tpm() {
         "the reason, without the plan"
     );
     assert!(run("exit 126").unwrap_err().contains("declined"));
+
+    let tpm = |body: &str| {
+        let path = write_script(tmp.path(), "tpm", &format!("#!/bin/sh\n{body}\n"));
+        is_tpm(&Context::new(), path.to_str().unwrap())
+    };
+    assert!(tpm("[ \"$1\" = version ] && echo 'tpm 0.1.0'"));
+    assert!(!tpm("echo 'toren pkg: cannot perform version' >&2; exit 2"));
+    assert!(!is_tpm(&Context::new(), "/nonexistent/tpm"));
 }

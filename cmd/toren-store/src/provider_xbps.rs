@@ -287,6 +287,12 @@ pub fn rank_xbps_search(items: Vec<Item>, joined: &str) -> Vec<Item> {
 /// are called tpm too.
 const TPM: &str = "/usr/bin/tpm";
 
+/// Toren had an older program of that name, which does not know these options, nor
+/// its own version.
+pub fn is_tpm(ctx: &Context, program: &str) -> bool {
+    run_command(ctx, program, &["version"], true).is_ok_and(|out| out.stdout.starts_with(b"tpm "))
+}
+
 /// What pkexec runs. tpm repairs a damaged package list, keeps what the system cannot
 /// do without and says in plain words what went wrong; a Void without it has XBPS.
 pub fn package_command<'a>(verb: &'a str, id: &'a str, tpm: bool) -> Vec<&'a str> {
@@ -309,7 +315,7 @@ pub fn run_xbps_transaction(
     id: &str,
 ) -> Result<(), String> {
     emit_stage("AUTHORIZING", -1);
-    let command = package_command(verb, id, have(TPM));
+    let command = package_command(verb, id, is_tpm(ctx, TPM));
     let failure = match run_command(ctx, "pkexec", &command, true) {
         Ok(_) => {
             emit_stage(working, 100);
