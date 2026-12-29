@@ -120,12 +120,12 @@ jobs:
 
           # the catalogue carries the four categories, a revision and items
           $BIN catalog > /tmp/catalog.json
-          jq -e '[.categories[].id] | sort == ["apps","barstyles","plugins","themes"]' /tmp/catalog.json
+          jq -e '[.categories[].id] | sort == ["apps","barstyles","dockstyles","plugins"]' /tmp/catalog.json
           jq -e '.revision | length == 64' /tmp/catalog.json
           jq -e '.items | length > 0' /tmp/catalog.json
 
           # a category query resolves to that provider alone
-          $BIN catalog --category themes | jq -e '[.categories[].id] == ["themes"]'
+          $BIN catalog --category dockstyles | jq -e '[.categories[].id] == ["dockstyles"]'
 
           # search works against the native package query
           $BIN search curl | jq -e '.items | length > 0'
@@ -230,7 +230,7 @@ jobs:
             id="$(jq -r '.id' "$f")"
             echo "$id" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || { echo "bad plugin id: $id ($f)"; exit 1; }
           done
-          for f in catalog/themes/*.json catalog/barstyles/*.json; do
+          for f in catalog/dockstyles/*.json catalog/barstyles/*.json; do
             id="$(jq -r '.id' "$f")"
             echo "$id" | grep -Eq '^[a-z0-9][a-z0-9._-]*$' || { echo "bad id: $id ($f)"; exit 1; }
           done
