@@ -29,10 +29,10 @@ rules here are short, and most of them are what the CI gate
 - **`jq`** — most CI scripts answer through it.
 - **For `qmllint`** — Qt's declarative tools.
 
-  On Toren Linux (or any Void Linux system), everything above is one command:
+  On Toren Linux, everything above is one command:
 
   ```bash
-  sudo xbps-install -S rust cargo gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
+  tpm install rust cargo gcc make jq nodejs qt6-declarative-devel qt6-declarative-tools
   ```
 
 ## Everyday checks
@@ -43,12 +43,12 @@ The same set CI runs, in commands a human can type:
 make build                                        # bin/toren-store
 (cd cmd/toren-store && cargo fmt --check && cargo test --locked && cargo build --release --locked)
 node --test ui/lib/store.test.mjs                 # from the repo root
-/usr/lib/qt6/bin/qmllint ui/*.qml                 # errors fail; Quickshell/qs.Ui warnings are expected
+find ui -name '*.qml' -exec /usr/lib/qt6/bin/qmllint {} +  # errors fail; Quickshell/qs.Ui warnings are expected
 ```
 
 A change the CLI smoke would exercise (the `check` contract, the catalogue
 shape, an error path) is best proven with the smoke set in the workflow's
-`backend` job, or by hand: `toren-store check`, `catalog`, `search`, and the
+`backend` job, or by hand: `toren-store check`, `catalog`, `search`, `details`, and the
 refusals, which must each be one sentence on stderr and exit 1.
 
 ## The rules that make review quick
@@ -64,12 +64,13 @@ refusals, which must each be one sentence on stderr and exit 1.
 - **Paths honour the environment** — `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
   `XDG_CACHE_HOME` — and nothing user-facing lives outside them.
 - **The store never holds a privilege.** Escalation is polkit, through
-  `pkexec tpm`, or `pkexec xbps-install` / `xbps-remove` where tpm is not
-  installed. No `sudo` anywhere, ever.
+  `pkexec /usr/bin/tpm` (checked with `version`), or `pkexec xbps-install` /
+  `xbps-remove` where `/usr/bin/tpm` is not installed. No `sudo` anywhere, ever.
 - **Catalogue entries** follow `docs/store.md` ("Authoring catalogue
-  entries"): the loaders silently skip a file that does not parse or whose id
-  misses the grammar, so the data must stay clean — CI validates it loudly so
-  a rotting manifest never disappears quietly.
+  entries"): the loaders silently skip a file that does not parse, a plugin
+  whose id misses the grammar, or a style with no settings under its group. CI
+  validates the JSON and id grammars loudly so a rotting manifest never
+  disappears quietly.
 
 ## Commits
 

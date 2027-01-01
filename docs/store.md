@@ -10,10 +10,10 @@ byte-identical mirrors of this one (`desktop/cmd/toren-store/`,
 | ------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toren-store` | `cmd/toren-store`                                                                             | The data plane: catalogue, search, check, install, remove, open, settings.                                                                                                                      |
 | The window    | `ui/store.qml` and the components beside it (`ui/*.qml`, `ui/Singletons/`, `ui/lib/store.js`) | The store window; the logic sits beside its `node --test` suite.                                                                                                                                |
-| `catalog/`    | `catalog/<kind>/*.json`                                                                       | Local catalogue manifests, staged by `make install` to `/usr/share/toren/store/catalog/` (aliased to `/usr/share/toren/store/catalog/`). A checkout update changes the shelf without a rebuild. |
+| `catalog/`    | `catalog/<kind>/*.json`                                                                       | Local catalogue manifests, staged by `make install` to `/usr/share/toren/store/catalog/`. A checkout update changes the shelf without a rebuild. |
 
-On disk the installed layout is `/usr/bin/toren-store` (aliased as `/usr/bin/toren-store`) plus
-`/usr/share/toren/store/{ui,catalog}` (aliased as `/usr/share/toren/store`). The catalogue loader also accepts a
+On disk the installed layout is `/usr/bin/toren-store` plus
+`/usr/share/toren/store/{ui,catalog}`. The catalogue loader also accepts a
 checkout (it walks up from the working directory and the executable looking for
 `catalog/<kind>`), which is what makes `cargo test` work without an install.
 
@@ -34,7 +34,7 @@ toren-store check                                 JSON: {"revision","updateAvail
 toren-store install CATEGORY ID                   progress lines on stdout, an error on stderr
 toren-store remove CATEGORY ID
 toren-store open SECTION                          discover | library | a window section
-toren-store settings CATEGORY [ID]                opens Settings (toren-shell / toren-shell hub open) on its page
+toren-store settings CATEGORY [ID]                opens Settings (toren-shell hub open) on its page
 toren-store --version                             the version the About page shows ("i" in the header)
 ```
 
@@ -47,24 +47,24 @@ unchanged, every page in the same shape.
 
 `catalog` has four categories. `apps` is a shelf of thirty Void packages
 (`src/provider_xbps.rs`), with version and home page read from `xbps-query`, and,
-when `flatpak` is available, Flathub's most installed apps
+when `flatpak` is available, 158 Flathub apps
 (`src/flathub_shelf.rs`). Each carries `metadata.topic`, the filter it is under
 on the Apps page, and `metadata.rank`, its place on Flathub's popularity list,
-which orders that page and the home rows. `barstyles`
-lists the shell's two built-in bar styles — `top` and `side` — and
-the one `shell.json` selects. `plugins`
+which orders that page and the home rows. `plugins`
 reads the local catalogue under `catalog/plugins/`: each entry carries an
-`upstream` repo, and installed means a folder in `~/.local/share/toren/plugins`.
-`themes` merges the built-ins with the `catalog/themes/` entries and any theme
-directory on disk, and marks active the one the current-theme file names.
-Any other category is an error — `rices`, `lockscreens`, `bundles` and the rest
-exist only as window sections, with no catalogue behind them.
+`upstream` repo, and installed means a folder in `~/.local/share/toren/plugins`
+(`$XDG_DATA_HOME` honoured). `barstyles` and `dockstyles` read JSON manifests
+under `catalog/barstyles/` and `catalog/dockstyles/` and mark active any style
+whose `metadata.settings.<group>` values match
+`~/.config/toren/desktop/config.json` (`$XDG_CONFIG_HOME` honoured).
+Any other category is an error — `rices`, `lockscreens`, `themes`, `bundles` and
+the rest exist only as window sections, with no catalogue behind them.
 
 `details apps ID` is what a product page shows beyond the catalogue row:
 description, developer, licence, newest version and its date, sizes, pictures
-and links. It prints one JSON object at once from what is on disk, and the same
-object again, fuller, when Flathub has answered (the sizes of a flatpak; on a
-computer without Flathub's app list, that list is downloaded first). Flathub apps
+and links. It prints up to three JSON lines: what is on disk at once, again if
+Flathub's app list was missing and had to be downloaded, and again if
+`flatpak remote-info --user flathub` returned sizes. Flathub apps
 are described by the AppStream file flatpak keeps beside its icons. A Void
 package takes version, licence and sizes from `xbps-query -R --show`, and text
 and pictures from the same app's Flathub entry; command-line tools without one
@@ -81,39 +81,39 @@ The window runs `toren-store install CATEGORY ID`. The store prints one
 `{"stage","percent"}` JSON line per step on stdout — a negative percent means
 the step has no number — and one sentence on stderr, which the window shows.
 
-`apps` is native packages from Void Linux's repositories:
+`apps` handles native packages from Void Linux's repositories (and Flatpak app
+IDs through `flatpak --user` when `flatpak` is installed):
 
-1. `toren-store` runs `pkexec tpm install -y --from void vlc` (or `remove`), and
-   where tpm is not installed `pkexec xbps-install -y vlc` (or `xbps-remove`),
-   directly; there is no helper in between. polkit asks the session's
-   authentication agent, which is `toren-shell` (or `toren-shell`), for the password. Nothing in
-   the store runs `sudo`.
+1. `toren-store` runs `pkexec /usr/bin/tpm install -y --from void vlc` (or
+   `remove`) when `/usr/bin/tpm version` starts with `tpm `, and otherwise
+   `pkexec xbps-install -y vlc` (or `xbps-remove`), directly; there is no
+   helper in between. polkit asks the session's authentication agent, which is
+   `toren-shell`, for the password. Nothing in the store runs `sudo`.
 2. The store brackets the transaction with `AUTHORIZING`, then `INSTALLING`
    (or `REMOVING`) at 100, since xbps cannot number one transaction.
 3. A declined prompt, or no agent to ask, ends `pkexec` with 126 or 127, and the
    store reports that authorization was declined. Any other failure is reported
    with the package manager's own message.
 
-The window cancels with SIGTERM or SIGINT. Once `pkexec` has started xbps as
-root, the store cannot signal it, so a transaction that has started runs to its
+The window cancels with SIGTERM or SIGINT. Once `pkexec` has started `tpm` or
+`xbps` as root, the store cannot signal it, so a transaction that has started runs to its
 end rather than leave a half-configured system. `toren-store` also ignores
 `SIGPIPE` and `SIGHUP`, so closing the window never kills a transaction partway.
 
 `plugins` installs nothing itself. The catalogue entry names the upstream repo,
-and the store runs `toren plugin install <upstream> --yes` (remove runs
-`toren plugin remove <id>`), exactly what the Add-ons page uses. Without that
-link there is no payload — an empty folder is not a plugin — so the store
-refuses, and its error names the command that would work.
+and the store runs `toren plugin install <upstream> --yes` (if that fails with
+`no manifest.json` and `git` is installed, it clones the repo into a temporary
+directory and installs from `metadata.path`, `plugins/<id>`, or `<id>`). When
+`metadata.hosts` includes `desktopWidget`, it then runs
+`toren plugin enable <id> --desktop`. Remove runs `toren plugin remove <id>`
+(or deletes `$XDG_DATA_HOME/toren/plugins/<id>` if `toren` is not installed).
+Without an `upstream` link there is no payload — an empty folder is not a
+plugin — so the store refuses, and its error names the command that would work.
 
-`themes` is applied, not downloaded. Installing a theme writes its name into
-`~/.config/toren/current/theme.name` (`XDG_CONFIG_HOME` honoured; the older
-bare `~/.config/toren/theme.name` is still read), which the shell's theme
-engine picks up live. Only a theme whose files are on disk can be activated —
-a catalogue-only entry stays listed as available. A removal refuses the
-active theme, then deletes the theme's directories.
-
-`barstyles` is all shelf: the styles are built into the shell, so install and
-remove refuse.
+`barstyles` and `dockstyles` apply settings: installing writes the entry's
+`metadata.settings.<group>` keys (`bar` or `dock`) into
+`~/.config/toren/desktop/config.json` (`$XDG_CONFIG_HOME` honoured) and emits
+`APPLYING` at 100. Removing refuses because the styles are part of the desktop.
 
 ## The revision
 
@@ -152,11 +152,12 @@ runs anywhere, and a machine whose provider cannot be read gates nothing.
 ## Search
 
 `search` reads `xbps-query -Rs`, keeps the hits where every word is in the
-name or the one-line summary, leaves out libraries, headers and debug packages,
-and ranks an exact name first, then a prefix, then a substring, ties by shorter
-name, folding in what is installed. The query gets 20 seconds; the window runs it after a typed
-query pauses and shows the hits with the shelf. An archive that answers nothing
-answers `{"items": []}`, not an error.
+name or the one-line summary, folds in `flatpak search` results when `flatpak`
+is installed, ranks an exact name first, then a prefix, then a substring, ties
+by shorter name, and keeps up to 60 items. It also marks what is installed. The
+query gets 20 seconds; the window runs it after a typed query pauses and shows
+the hits with the shelf. An archive that answers nothing answers
+`{"items": []}`, not an error.
 
 ## Open and settings
 
@@ -168,10 +169,10 @@ and the window's sections — `apps`, `barstyles`, `themes`, `colorschemes`, ...
 (the names beyond the four categories are the window's own routes, empty until
 a catalogue exists).
 
-`settings` maps a category to the Settings page that manages it (`themes` and
-`rices` to appearance, `plugins` and `bundles` to add-ons, `barstyles` to Bar
-Studio, `fastfetch` to fastfetch) and asks `toren-shell hub open` (or `toren-shell hub open`) for that
-page; a category without one is an error.
+`settings` maps a category to the Settings page that manages it (`rices`,
+`themes`, `barstyles`, and `dockstyles` to `appearance`; `plugins` and `bundles`
+to `addons`; `fastfetch` to `fastfetch`) and asks `toren-shell hub open` for
+that page; a category without one is an error.
 
 ## Authoring catalogue entries
 
@@ -194,13 +195,12 @@ grammar vanishes from its shelf — which is why CI validates the data loudly
 ```
 
 For a plugin the `upstream` line is load-bearing: without it the entry has no
-payload and install refuses, naming the command that would work. Grammars,
-enforced at load:
+payload and install refuses, naming the command that would work. Id grammars:
 
-| Kind                  | id grammar                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `plugins`             | `^[a-z0-9][a-z0-9-]*$` — what `toren plugin` enforces, so an id can never escape its directory or read as an option |
-| `themes`, `barstyles` | `^[a-z0-9][a-z0-9._-]*$`                                                                                            |
+| Kind                     | id grammar                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `plugins`                | `^[a-z0-9][a-z0-9-]*$` — enforced at load and by `toren plugin`, so an id can never escape its directory or read as an option |
+| `dockstyles`, `barstyles` | `^[a-z0-9][a-z0-9._-]*$` — checked by CI (not by the loader at runtime)                                            |
 
 Optional gates on any entry: `requiredWindowManager` (the gate above),
 `requiredPackageManagers` (e.g. `["xbps"]`), `downloadPaused` with
@@ -208,9 +208,9 @@ Optional gates on any entry: `requiredWindowManager` (the gate above),
 CONSTRUCTION). Items honor the wider `Item` contract — tags, accent, surface,
 kind, licence, screenshots — when a downstream page wants them.
 
-`barstyles` manifests are on record only: the backend itself lists the shell's
-two built-in styles (`top` and `side`), so a bar style entry is
-metadata, not shelf content.
+`barstyles` and `dockstyles` manifests must carry non-empty
+`metadata.settings.bar` or `metadata.settings.dock`; the loader skips any file
+that does not parse or lacks settings under its group.
 
 The catalogue ships empty of fiction today: `plugins/` and `themes/` carry no
 entries at all, because a shelf entry is a promise — a plugin promises a real
@@ -220,7 +220,7 @@ them up on the next build.
 
 ## What is not here, and why
 
-- **No remote registry.** ASURA's catalogues are the local JSON files in
+- **No remote registry.** Toren Store's catalogues are the local JSON files in
   `catalog/`, the package manager and the plugin folder, and the local files
   are also the cached content — there is no snapshot of a registry to
   reconcile.
@@ -228,15 +228,15 @@ them up on the next build.
   provider merges its Flathub shelf, folds `flatpak search` results into
   `toren-store search`, and installs or removes Flatpak app ids through
   `flatpak --user`; there is no separate Flatpak shelf or registry copy.
-- **No sudo.** The privilege path is polkit: the OS helpers through `pkexec`,
-  or `pkexec xbps-*` directly. The store process never holds a privilege.
+- **No sudo.** The privilege path is polkit: `pkexec /usr/bin/tpm`, or
+  `pkexec xbps-*` directly. The store process never holds a privilege.
 
 ## Checks
 
 ```sh
-cd cmd/toren-store && cargo fmt --check && cargo test --locked && cargo build --release --locked
+(cd cmd/toren-store && cargo fmt --check && cargo test --locked && cargo build --release --locked)
 node --test ui/lib/store.test.mjs
-/usr/lib/qt6/bin/qmllint ../../ui/*.qml     # errors fail; the Quickshell/qs.Ui warnings are expected
+find ui -name '*.qml' -exec /usr/lib/qt6/bin/qmllint {} +  # errors fail; the Quickshell/qs.Ui warnings are expected
 ```
 
 CI runs the same set plus the catalogue-data validation; see
